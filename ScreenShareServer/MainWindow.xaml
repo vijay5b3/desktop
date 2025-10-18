@@ -1,0 +1,229 @@
+<Window x:Class="ScreenShareServer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Secure Screen Share Server" 
+        Height="600" 
+        Width="800"
+        MinHeight="500"
+        MinWidth="700"
+        WindowStartupLocation="CenterScreen">
+    
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="15,8"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        
+        <Style TargetType="TextBlock">
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="5"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="10"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#2C3E50" Padding="15">
+            <StackPanel>
+                <TextBlock Text="Secure Screen Share Server" 
+                           Foreground="White" 
+                           FontSize="24" 
+                           FontWeight="Bold"
+                           Margin="0,0,0,5"/>
+                <TextBlock x:Name="StatusTextBlock" 
+                           Text="Server Status: Stopped" 
+                           Foreground="#ECF0F1" 
+                           FontSize="14"
+                           Margin="0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Configuration -->
+        <GroupBox Grid.Row="1" Header="Server Configuration">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Server Port:" FontWeight="Normal"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="PortTextBox" Text="8080"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Auth Token:" FontWeight="Normal"/>
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="TokenTextBox" Text=""/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Target FPS:" FontWeight="Normal"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="FpsTextBox" Text="15"/>
+
+                <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" 
+                           Orientation="Horizontal" 
+                           HorizontalAlignment="Center"
+                           Margin="0,10,0,0">
+                    <Button x:Name="StartButton" 
+                            Content="START SERVER" 
+                            Click="StartButton_Click"
+                            Background="#27AE60"
+                            Foreground="White"
+                            FontWeight="Bold"
+                            FontSize="14"
+                            Width="150"
+                            Height="35"
+                            Margin="5"/>
+                    <Button x:Name="StopButton" 
+                            Content="STOP SERVER" 
+                            Click="StopButton_Click"
+                            Background="#E74C3C"
+                            Foreground="White"
+                            FontWeight="Bold"
+                            FontSize="14"
+                            Width="150"
+                            Height="35"
+                            Margin="5"
+                            IsEnabled="False"/>
+                    <Button x:Name="GenerateTokenButton" 
+                            Content="GENERATE TOKEN" 
+                            Click="GenerateTokenButton_Click"
+                            Background="#3498DB"
+                            Foreground="White"
+                            FontWeight="Bold"
+                            FontSize="14"
+                            Width="160"
+                            Height="35"
+                            Margin="5"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
+        <!-- Connection Info and Clients -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Connection Information -->
+            <GroupBox Grid.Column="0" Header="Connection Information">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock FontWeight="Normal">
+                            <Run Text="Server URL:" FontWeight="Bold"/>
+                            <LineBreak/>
+                            <Run x:Name="ServerUrlText" Text="Not running" FontStyle="Italic"/>
+                        </TextBlock>
+
+                        <TextBlock FontWeight="Normal" Margin="0,15,0,0">
+                            <Run Text="Connection Instructions:" FontWeight="Bold"/>
+                            <LineBreak/>
+                            <Run Text="1. Share the Server URL with clients"/>
+                            <LineBreak/>
+                            <Run Text="2. Share the Auth Token securely"/>
+                            <LineBreak/>
+                            <Run Text="3. Clients connect via web browser"/>
+                        </TextBlock>
+
+                        <Border Background="#FFF9E6" 
+                                BorderBrush="#FFD700" 
+                                BorderThickness="1"
+                                Padding="10"
+                                Margin="5,15,5,5">
+                            <StackPanel>
+                                <TextBlock Text="⚠ Security Tips:" 
+                                          FontWeight="Bold" 
+                                          Foreground="#856404"
+                                          FontSize="13"/>
+                                <TextBlock TextWrapping="Wrap" 
+                                          Foreground="#856404" 
+                                          FontWeight="Normal"
+                                          FontSize="11">
+                                    • Use strong, unique auth tokens
+                                    <LineBreak/>
+                                    • Only share tokens with trusted users
+                                    <LineBreak/>
+                                    • For production, enable HTTPS/WSS
+                                    <LineBreak/>
+                                    • Monitor connected clients regularly
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </GroupBox>
+
+            <!-- Connected Clients -->
+            <GroupBox Grid.Column="1" Header="Connected Clients">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" FontWeight="Normal">
+                        <Run Text="Active Connections: "/>
+                        <Run x:Name="ClientCountText" Text="0" FontWeight="Bold" Foreground="#27AE60"/>
+                    </TextBlock>
+
+                    <ListView Grid.Row="1" 
+                             x:Name="ClientsListView" 
+                             Margin="5">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Client ID" Width="120" DisplayMemberBinding="{Binding ShortId}"/>
+                                <GridViewColumn Header="IP Address" Width="120" DisplayMemberBinding="{Binding IPAddress}"/>
+                                <GridViewColumn Header="Connected At" Width="140" DisplayMemberBinding="{Binding ConnectedAtFormatted}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </Grid>
+            </GroupBox>
+        </Grid>
+
+        <!-- Status Bar -->
+        <Border Grid.Row="3" Background="#34495E" Padding="10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="ActivityTextBlock" 
+                          Text="Ready to start server..." 
+                          Foreground="White"
+                          FontSize="12"
+                          VerticalAlignment="Center"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <TextBlock Text="FPS: " Foreground="White" FontSize="12"/>
+                    <TextBlock x:Name="FpsCounterText" Text="0" Foreground="#27AE60" FontWeight="Bold" FontSize="12"/>
+                    <TextBlock Text=" | Frames Sent: " Foreground="White" FontSize="12" Margin="10,0,0,0"/>
+                    <TextBlock x:Name="FrameCounterText" Text="0" Foreground="#3498DB" FontWeight="Bold" FontSize="12"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

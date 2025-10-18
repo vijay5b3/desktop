@@ -1,0 +1,667 @@
+@page
+@model ScreenShareWebViewer.Pages.IndexModel
+@{
+    ViewData["Title"] = "Screen Share Viewer";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .container {
+            flex: 1;
+            padding: 20px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .connection-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .connection-panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .form-group input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn-connect {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-disconnect {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-fullscreen {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-bar {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e74c3c;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.connected {
+            background: #27ae60;
+        }
+
+        @@keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .viewer-container {
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            position: relative;
+            min-height: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #screenCanvas {
+            max-width: 100%;
+            max-height: 80vh;
+            width: auto;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+
+        /* Fullscreen mode */
+        .viewer-container:fullscreen {
+            background: black;
+            border-radius: 0;
+        }
+
+        .viewer-container:fullscreen #screenCanvas {
+            max-width: 100vw;
+            max-height: 100vh;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .placeholder {
+            color: rgba(255, 255, 255, 0.5);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .placeholder-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .placeholder-text {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .placeholder-subtext {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-error {
+            background: #ffe6e6;
+            color: #c0392b;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .alert-success {
+            background: #e6f9f0;
+            color: #1e7e34;
+            border-left: 4px solid #27ae60;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat-item {
+            font-size: 14px;
+        }
+
+        .stat-label {
+            color: #777;
+            margin-right: 5px;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .info-box {
+            background: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h4 {
+            color: #2980b9;
+            margin-bottom: 10px;
+        }
+
+        .info-box ul {
+            list-style-position: inside;
+            color: #555;
+        }
+
+        .info-box li {
+            margin-bottom: 5px;
+        }
+
+        @@media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .status-bar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🖥️ Secure Screen Share Viewer</h1>
+        <p style="color: #666;">Connect to a remote screen sharing session</p>
+    </div>
+
+    <div class="container">
+        <!-- Connection Panel -->
+        <div class="connection-panel">
+            <h2>Connection Settings</h2>
+            
+            <div class="info-box">
+                <h4>ℹ️ How to Connect:</h4>
+                <ul>
+                    <li>Get the WebSocket URL from the server (e.g., ws://192.168.1.100:8080/screenshare/)</li>
+                    <li>Obtain the authentication token from the server administrator</li>
+                    <li>Click "Connect" to start viewing the shared screen</li>
+                </ul>
+            </div>
+
+            <div id="alertBox" class="alert"></div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="serverUrl">Server URL:</label>
+                    <input type="text" 
+                           id="serverUrl" 
+                           placeholder="ws://localhost:8080/screenshare/"
+                           value="ws://localhost:8080/screenshare/" />
+                </div>
+
+                <div class="form-group">
+                    <label for="authToken">Authentication Token:</label>
+                    <input type="text" 
+                           id="authToken" 
+                           placeholder="Enter the server token" />
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button id="connectBtn" class="btn btn-connect">
+                    🔌 Connect
+                </button>
+                <button id="disconnectBtn" class="btn btn-disconnect" disabled>
+                    ⏹️ Disconnect
+                </button>
+                <button id="fullscreenBtn" class="btn btn-fullscreen" disabled>
+                    ⛶ Fullscreen
+                </button>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">
+                <div id="statusIndicator" class="status-indicator"></div>
+                <span id="statusText" class="status-text">Disconnected</span>
+            </div>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-label">FPS:</span>
+                    <span id="fpsCounter" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Frames:</span>
+                    <span id="frameCounter" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Data:</span>
+                    <span id="dataCounter" class="stat-value">0 MB</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen Viewer -->
+        <div class="viewer-container" id="viewerContainer">
+            <div id="placeholder" class="placeholder">
+                <div class="placeholder-icon">📺</div>
+                <div class="placeholder-text">No Active Connection</div>
+                <div class="placeholder-subtext">Connect to a server to start viewing</div>
+            </div>
+            <canvas id="screenCanvas" style="display: none;"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection and viewer logic
+        let ws = null;
+        let isConnected = false;
+        let frameCount = 0;
+        let dataReceived = 0;
+        let fpsCounter = 0;
+        let lastFpsUpdate = Date.now();
+
+        const elements = {
+            serverUrl: document.getElementById('serverUrl'),
+            authToken: document.getElementById('authToken'),
+            connectBtn: document.getElementById('connectBtn'),
+            disconnectBtn: document.getElementById('disconnectBtn'),
+            fullscreenBtn: document.getElementById('fullscreenBtn'),
+            statusIndicator: document.getElementById('statusIndicator'),
+            statusText: document.getElementById('statusText'),
+            alertBox: document.getElementById('alertBox'),
+            placeholder: document.getElementById('placeholder'),
+            canvas: document.getElementById('screenCanvas'),
+            viewerContainer: document.getElementById('viewerContainer'),
+            fpsCounter: document.getElementById('fpsCounter'),
+            frameCounter: document.getElementById('frameCounter'),
+            dataCounter: document.getElementById('dataCounter')
+        };
+
+        const ctx = elements.canvas.getContext('2d');
+
+        // Connect button handler
+        elements.connectBtn.addEventListener('click', connect);
+
+        // Disconnect button handler
+        elements.disconnectBtn.addEventListener('click', disconnect);
+
+        // Fullscreen button handler
+        elements.fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+        // Double-click canvas to toggle fullscreen
+        elements.canvas.addEventListener('dblclick', toggleFullscreen);
+
+        // Allow Enter key to connect
+        elements.authToken.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !isConnected) {
+                connect();
+            }
+        });
+
+        /**
+         * Connects to the WebSocket server
+         */
+        function connect() {
+            const serverUrl = elements.serverUrl.value.trim();
+            const authToken = elements.authToken.value.trim();
+
+            if (!serverUrl) {
+                showAlert('Please enter a server URL', 'error');
+                return;
+            }
+
+            if (!authToken) {
+                showAlert('Please enter an authentication token', 'error');
+                return;
+            }
+
+            try {
+                showAlert('Connecting to server...', 'success');
+                updateStatus('Connecting...', false);
+
+                // Create WebSocket connection
+                ws = new WebSocket(serverUrl);
+                ws.binaryType = 'arraybuffer';
+
+                ws.onopen = () => {
+                    console.log('WebSocket connected, authenticating...');
+                    
+                    // Send authentication token
+                    const authMessage = JSON.stringify({ token: authToken });
+                    ws.send(authMessage);
+                };
+
+                ws.onmessage = (event) => {
+                    if (typeof event.data === 'string') {
+                        // Text message (authentication response)
+                        const message = JSON.parse(event.data);
+                        if (message.status === 'authenticated') {
+                            onConnected();
+                        }
+                    } else {
+                        // Binary message (screen frame)
+                        onFrameReceived(event.data);
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    showAlert('Connection error. Please check the server URL and try again.', 'error');
+                    disconnect();
+                };
+
+                ws.onclose = () => {
+                    console.log('WebSocket closed');
+                    if (isConnected) {
+                        showAlert('Disconnected from server', 'error');
+                    }
+                    onDisconnected();
+                };
+
+            } catch (error) {
+                console.error('Connection error:', error);
+                showAlert('Failed to connect: ' + error.message, 'error');
+            }
+        }
+
+        /**
+         * Disconnects from the WebSocket server
+         */
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            onDisconnected();
+        }
+
+        /**
+         * Handles successful connection
+         */
+        function onConnected() {
+            isConnected = true;
+            frameCount = 0;
+            dataReceived = 0;
+            fpsCounter = 0;
+            lastFpsUpdate = Date.now();
+
+            updateStatus('Connected', true);
+            showAlert('Successfully connected to server!', 'success');
+
+            elements.connectBtn.disabled = true;
+            elements.disconnectBtn.disabled = false;
+            elements.fullscreenBtn.disabled = false;
+            elements.serverUrl.disabled = true;
+            elements.authToken.disabled = true;
+
+            elements.placeholder.style.display = 'none';
+            elements.canvas.style.display = 'block';
+
+            // Start FPS counter update
+            setInterval(updateFpsCounter, 1000);
+        }
+
+        /**
+         * Handles disconnection
+         */
+        function onDisconnected() {
+            isConnected = false;
+
+            updateStatus('Disconnected', false);
+
+            elements.connectBtn.disabled = false;
+            elements.disconnectBtn.disabled = true;
+            elements.fullscreenBtn.disabled = true;
+            elements.serverUrl.disabled = false;
+            elements.authToken.disabled = false;
+
+            elements.placeholder.style.display = 'block';
+            elements.canvas.style.display = 'none';
+
+            // Reset counters
+            elements.fpsCounter.textContent = '0';
+        }
+
+        /**
+         * Handles received frame data
+         */
+        function onFrameReceived(arrayBuffer) {
+            frameCount++;
+            fpsCounter++;
+            dataReceived += arrayBuffer.byteLength;
+
+            // Convert array buffer to blob and create image
+            const blob = new Blob([arrayBuffer], { type: 'image/jpeg' });
+            const url = URL.createObjectURL(blob);
+
+            const img = new Image();
+            img.onload = () => {
+                // Resize canvas to match image
+                elements.canvas.width = img.width;
+                elements.canvas.height = img.height;
+
+                // Draw image on canvas
+                ctx.drawImage(img, 0, 0);
+
+                // Cleanup
+                URL.revokeObjectURL(url);
+            };
+            img.src = url;
+
+            // Update frame counter
+            elements.frameCounter.textContent = frameCount;
+            elements.dataCounter.textContent = (dataReceived / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        /**
+         * Updates FPS counter
+         */
+        function updateFpsCounter() {
+            if (!isConnected) return;
+
+            const now = Date.now();
+            const elapsed = (now - lastFpsUpdate) / 1000;
+            const fps = fpsCounter / elapsed;
+
+            elements.fpsCounter.textContent = fps.toFixed(1);
+
+            fpsCounter = 0;
+            lastFpsUpdate = now;
+        }
+
+        /**
+         * Updates connection status display
+         */
+        function updateStatus(text, connected) {
+            elements.statusText.textContent = text;
+            if (connected) {
+                elements.statusIndicator.classList.add('connected');
+            } else {
+                elements.statusIndicator.classList.remove('connected');
+            }
+        }
+
+        /**
+         * Shows alert message
+         */
+        function showAlert(message, type) {
+            elements.alertBox.textContent = message;
+            elements.alertBox.className = `alert alert-${type} show`;
+
+            setTimeout(() => {
+                elements.alertBox.classList.remove('show');
+            }, 5000);
+        }
+
+        /**
+         * Toggles fullscreen mode
+         */
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                elements.viewerContainer.requestFullscreen().catch(err => {
+                    showAlert('Failed to enter fullscreen mode', 'error');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (ws) {
+                ws.close();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: screenshare-viewer
+    runtime: dotnet
+    plan: free
+    buildCommand: dotnet publish -c Release -o publish
+    startCommand: cd publish && dotnet ScreenShareWebViewer.dll
+    envVars:
+      - key: ASPNETCORE_URLS
+        value: http://0.0.0.0:$PORT
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+    healthCheckPath: /
